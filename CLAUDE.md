@@ -9,6 +9,8 @@ npm run dev           # Start dev server (localhost:5173) with HMR
 npm run build         # Production build
 npm run start         # Serve production build
 npm run typecheck     # Generate RR7 types + run tsc
+npm run test          # Vitest (watch mode)
+npm run test:run      # Vitest (run once, for CI)
 npm run lint          # ESLint
 npm run lint:fix      # ESLint with auto-fix
 npm run format        # Prettier (write)
@@ -29,6 +31,12 @@ Routes are defined explicitly in `app/routes.ts` (not file-based auto-discovery)
 - `app/routes/*.tsx` — route modules; export `loader`, `action`, `meta`, and default component
 - `~/*` path alias resolves to `app/*` (configured in `tsconfig.json` and `vite.config.ts`)
 - TailwindCSS v4 is imported via `app/app.css` using the `@tailwindcss/vite` plugin — no `tailwind.config.js` needed
+
+### Testing
+
+Tests live alongside source files as `*.test.tsx` / `*.test.ts`. The test setup file is `test/setup.ts`.
+
+`vitest.config.ts` is intentionally standalone (uses `@vitejs/plugin-react` + `tsconfigPaths` directly). It does **not** merge from `vite.config.ts` because the `reactRouter()` dev plugin is incompatible with the Vitest runtime.
 
 ### Docker
 
