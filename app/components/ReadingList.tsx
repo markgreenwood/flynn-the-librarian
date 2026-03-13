@@ -1,8 +1,11 @@
+import { BookListItem } from "./BookListItem";
+
 interface ReadingListItem {
   id: string;
   title: string;
   author: string;
   status: string;
+  priority: string;
 }
 
 interface ReadingListProps {
@@ -21,9 +24,8 @@ export function ReadingList({ items }: ReadingListProps) {
   return (
     <ul className="space-y-3">
       {items.map((item) => (
-        <li key={item.id} className="bg-white rounded-lg border border-gray-200 px-5 py-4">
-          <p className="font-medium text-gray-900">{item.title}</p>
-          <p className="text-sm text-gray-500">{item.author}</p>
+        <li key={item.id}>
+          <BookListItem item={item} />
         </li>
       ))}
     </ul>

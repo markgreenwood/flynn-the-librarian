@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Bash(npm run:*)", "Bash(npx prisma:*)", "Bash(npm info:*)"]
+  },
+  "outputStyle": "Explanatory"
+}

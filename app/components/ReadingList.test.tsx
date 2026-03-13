@@ -7,6 +7,7 @@ const makeItem = (overrides = {}) => ({
   title: "Dune",
   author: "Frank Herbert",
   status: "to_read",
+  priority: "medium",
   ...overrides,
 });
 
