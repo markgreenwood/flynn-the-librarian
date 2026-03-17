@@ -1,6 +1,7 @@
 import { useFetcher } from "react-router";
 import { StatusSelector } from "./StatusSelector";
 import { CompletionDate } from "./CompletionDate";
+import { TagSelector } from "./TagSelector";
 
 const PRIORITY_LABELS: Record<string, string> = {
   high: "High",
@@ -14,6 +15,11 @@ const PRIORITY_COLORS: Record<string, string> = {
   low: "bg-green-100 text-green-700",
 };
 
+interface Tag {
+  id: string;
+  name: string;
+}
+
 interface BookListItemProps {
   item: {
     id: string;
@@ -22,10 +28,12 @@ interface BookListItemProps {
     status: string;
     priority: string;
     completionDate?: string | null;
+    tags?: Tag[];
   };
+  allTags?: Tag[];
 }
 
-export function BookListItem({ item }: BookListItemProps) {
+export function BookListItem({ item, allTags = [] }: BookListItemProps) {
   const fetcher = useFetcher();
   const status = (fetcher.formData?.get("status") as string) ?? item.status;
   const completionDate =
@@ -48,9 +56,10 @@ export function BookListItem({ item }: BookListItemProps) {
   return (
     <div className="bg-white rounded-lg border border-gray-200 px-5 py-4">
       <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="font-medium text-gray-900">{item.title}</p>
           <p className="text-sm text-gray-500">{item.author}</p>
+          <TagSelector itemId={item.id} allTags={allTags} assignedTags={item.tags ?? []} />
           <div className="mt-2">
             <CompletionDate
               status={status}

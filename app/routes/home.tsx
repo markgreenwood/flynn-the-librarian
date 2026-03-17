@@ -5,6 +5,7 @@ import { prisma } from "~/lib/db/prisma.server";
 import { ReadingList } from "~/components/ReadingList";
 import { AddBookForm } from "~/components/AddBookForm";
 import { BookSearch } from "~/components/BookSearch";
+import { TagManager } from "~/components/TagManager";
 import type { BookSearchResult } from "~/lib/books/book-search-service";
 
 export function meta({}: Route.MetaArgs) {
@@ -15,10 +16,21 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader() {
-  const items = await prisma.item.findMany({
-    orderBy: { globalPosition: "asc" },
-  });
-  return { items };
+  const [items, tags] = await Promise.all([
+    prisma.item.findMany({
+      orderBy: { globalPosition: "asc" },
+      include: { tags: { include: { tag: true } } },
+    }),
+    prisma.tag.findMany({ orderBy: { name: "asc" } }),
+  ]);
+
+  return {
+    items: items.map((item) => ({
+      ...item,
+      tags: item.tags.map((it) => it.tag),
+    })),
+    tags,
+  };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -41,9 +53,10 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function Home() {
-  const { items } = useLoaderData<typeof loader>();
+  const { items, tags } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const [showForm, setShowForm] = useState(false);
+  const [showTagManager, setShowTagManager] = useState(false);
   const [prefill, setPrefill] = useState<BookSearchResult | null>(null);
 
   const isFormOpen = showForm || Boolean(actionData?.errors);
@@ -62,15 +75,25 @@ export default function Home() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-lg font-semibold text-gray-700">My Books</h2>
-        {!isFormOpen && (
+        <div className="flex gap-2">
           <button
-            onClick={() => setShowForm(true)}
-            className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700"
+            onClick={() => setShowTagManager((v) => !v)}
+            className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
           >
-            + Add Book
+            Tags
           </button>
-        )}
+          {!isFormOpen && (
+            <button
+              onClick={() => setShowForm(true)}
+              className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700"
+            >
+              + Add Book
+            </button>
+          )}
+        </div>
       </div>
+
+      {showTagManager && <TagManager tags={tags} />}
 
       {!isFormOpen && <BookSearch onSelect={handleSearchSelect} />}
 
@@ -82,7 +105,7 @@ export default function Home() {
         />
       )}
 
-      <ReadingList items={items} />
+      <ReadingList items={items} allTags={tags} />
     </div>
   );
 }

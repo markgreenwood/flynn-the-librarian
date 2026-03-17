@@ -15,8 +15,9 @@ const makeItem = (overrides = {}) => ({
 
 function renderList(items: ReturnType<typeof makeItem>[]) {
   const router = createMemoryRouter([
-    { path: "/", element: <ReadingList items={items} /> },
+    { path: "/", element: <ReadingList items={items} allTags={[]} /> },
     { path: "/items/:id", action: async () => ({ ok: true }), element: null },
+    { path: "/items/:id/tags", action: async () => ({ ok: true }), element: null },
   ]);
   render(<RouterProvider router={router} />);
 }

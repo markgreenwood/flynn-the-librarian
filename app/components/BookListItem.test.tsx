@@ -15,8 +15,9 @@ const makeItem = (overrides = {}) => ({
 
 function renderItem(overrides = {}) {
   const router = createMemoryRouter([
-    { path: "/", element: <BookListItem item={makeItem(overrides)} /> },
+    { path: "/", element: <BookListItem item={makeItem(overrides)} allTags={[]} /> },
     { path: "/items/:id", action: async () => ({ ok: true }), element: null },
+    { path: "/items/:id/tags", action: async () => ({ ok: true }), element: null },
   ]);
   render(<RouterProvider router={router} />);
 }

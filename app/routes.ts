@@ -4,4 +4,6 @@ export default [
   index("routes/home.tsx"),
   route("/api/book-search", "routes/api.book-search.ts"),
   route("/items/:id", "routes/items.$id.ts"),
+  route("/items/:id/tags", "routes/items.$id.tags.ts"),
+  route("/tags", "routes/tags.ts"),
 ] satisfies RouteConfig;
