@@ -6,7 +6,10 @@ import { ReadingList } from "~/components/ReadingList";
 import { AddBookForm } from "~/components/AddBookForm";
 import { BookSearch } from "~/components/BookSearch";
 import { TagManager } from "~/components/TagManager";
+import { FilterBar } from "~/components/FilterBar";
 import type { BookSearchResult } from "~/lib/books/book-search-service";
+
+const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -15,22 +18,34 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-export async function loader() {
-  const [items, tags] = await Promise.all([
+export async function loader({ request }: Route.LoaderArgs) {
+  const url = new URL(request.url);
+  const statusFilter = url.searchParams.get("status") ?? "";
+  const tagIdFilter = url.searchParams.get("tagId") ?? "";
+  const sort = url.searchParams.get("sort") ?? "";
+
+  const [rawItems, tags] = await Promise.all([
     prisma.item.findMany({
+      where: {
+        ...(statusFilter ? { status: statusFilter } : {}),
+        ...(tagIdFilter ? { tags: { some: { tagId: tagIdFilter } } } : {}),
+      },
       orderBy: { globalPosition: "asc" },
       include: { tags: { include: { tag: true } } },
     }),
     prisma.tag.findMany({ orderBy: { name: "asc" } }),
   ]);
 
-  return {
-    items: items.map((item) => ({
-      ...item,
-      tags: item.tags.map((it) => it.tag),
-    })),
-    tags,
-  };
+  const items = rawItems.map((item) => ({
+    ...item,
+    tags: item.tags.map((it) => it.tag),
+  }));
+
+  if (sort === "priority") {
+    items.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 3) - (PRIORITY_ORDER[b.priority] ?? 3));
+  }
+
+  return { items, tags };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -104,6 +119,8 @@ export default function Home() {
           onCancel={handleCancel}
         />
       )}
+
+      <FilterBar tags={tags} />
 
       <ReadingList items={items} allTags={tags} />
     </div>
