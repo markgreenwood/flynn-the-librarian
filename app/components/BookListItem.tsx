@@ -2,18 +2,7 @@ import { useFetcher } from "react-router";
 import { StatusSelector } from "./StatusSelector";
 import { CompletionDate } from "./CompletionDate";
 import { TagSelector } from "./TagSelector";
-
-const PRIORITY_LABELS: Record<string, string> = {
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-};
-
-const PRIORITY_COLORS: Record<string, string> = {
-  high: "bg-red-100 text-red-700",
-  medium: "bg-yellow-100 text-yellow-700",
-  low: "bg-green-100 text-green-700",
-};
+import { PrioritySelector } from "./PrioritySelector";
 
 interface Tag {
   id: string;
@@ -36,12 +25,20 @@ interface BookListItemProps {
 export function BookListItem({ item, allTags = [] }: BookListItemProps) {
   const fetcher = useFetcher();
   const status = (fetcher.formData?.get("status") as string) ?? item.status;
+  const priority = (fetcher.formData?.get("priority") as string) ?? item.priority;
   const completionDate =
     (fetcher.formData?.get("completionDate") as string) ?? item.completionDate ?? null;
 
   function submitStatus(newStatus: string) {
     fetcher.submit(
       { intent: "update-status", status: newStatus },
+      { method: "post", action: `/items/${item.id}` },
+    );
+  }
+
+  function submitPriority(newPriority: string) {
+    fetcher.submit(
+      { intent: "update-priority", priority: newPriority },
       { method: "post", action: `/items/${item.id}` },
     );
   }
@@ -70,11 +67,7 @@ export function BookListItem({ item, allTags = [] }: BookListItemProps) {
         </div>
         <div className="flex flex-col items-end gap-2 shrink-0">
           <StatusSelector itemId={item.id} status={status} onSubmit={submitStatus} />
-          <span
-            className={`text-xs px-2 py-1 rounded-full ${PRIORITY_COLORS[item.priority] ?? "bg-gray-100 text-gray-700"}`}
-          >
-            {PRIORITY_LABELS[item.priority] ?? item.priority}
-          </span>
+          <PrioritySelector itemId={item.id} priority={priority} onSubmit={submitPriority} />
         </div>
       </div>
     </div>

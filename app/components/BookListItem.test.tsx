@@ -31,32 +31,32 @@ describe("BookListItem", () => {
 
   it("renders a status selector with the current status", async () => {
     renderItem({ status: "to_read" });
-    expect(await screen.findByRole("combobox")).toHaveValue("to_read");
+    expect(await screen.findByRole("combobox", { name: /status/i })).toHaveValue("to_read");
   });
 
   it("reflects reading status in selector", async () => {
     renderItem({ status: "reading" });
-    expect(await screen.findByRole("combobox")).toHaveValue("reading");
+    expect(await screen.findByRole("combobox", { name: /status/i })).toHaveValue("reading");
   });
 
   it("reflects completed status in selector", async () => {
     renderItem({ status: "completed" });
-    expect(await screen.findByRole("combobox")).toHaveValue("completed");
+    expect(await screen.findByRole("combobox", { name: /status/i })).toHaveValue("completed");
   });
 
-  it("renders the priority label", async () => {
+  it("renders a priority selector with the current priority", async () => {
     renderItem({ priority: "high" });
-    expect(await screen.findByText("High")).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: /priority/i })).toHaveValue("high");
   });
 
-  it("renders medium priority", async () => {
+  it("reflects medium priority in selector", async () => {
     renderItem({ priority: "medium" });
-    expect(await screen.findByText("Medium")).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: /priority/i })).toHaveValue("medium");
   });
 
-  it("renders low priority", async () => {
+  it("reflects low priority in selector", async () => {
     renderItem({ priority: "low" });
-    expect(await screen.findByText("Low")).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: /priority/i })).toHaveValue("low");
   });
 
   it("shows completion date input when status is completed", async () => {
@@ -66,7 +66,7 @@ describe("BookListItem", () => {
 
   it("does not show completion date when status is not completed", async () => {
     renderItem({ status: "to_read" });
-    await screen.findByRole("combobox");
+    await screen.findByRole("combobox", { name: /status/i });
     expect(screen.queryByLabelText(/completed/i)).not.toBeInTheDocument();
   });
 });

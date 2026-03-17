@@ -25,5 +25,11 @@ export async function action({ request, params }: Route.ActionArgs) {
     return { ok: true };
   }
 
+  if (intent === "update-priority") {
+    const priority = formData.get("priority")?.toString() ?? "";
+    await prisma.item.update({ where: { id }, data: { priority } });
+    return { ok: true };
+  }
+
   return { ok: false };
 }
