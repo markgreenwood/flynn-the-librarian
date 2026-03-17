@@ -2,7 +2,7 @@ import { useState } from "react";
 import { redirect, useActionData, useLoaderData } from "react-router";
 import type { Route } from "./+types/home";
 import { prisma } from "~/lib/db/prisma.server";
-import { ReadingList } from "~/components/ReadingList";
+import { SortableBookList } from "~/components/SortableBookList";
 import { AddBookForm } from "~/components/AddBookForm";
 import { BookSearch } from "~/components/BookSearch";
 import { TagManager } from "~/components/TagManager";
@@ -24,15 +24,26 @@ export async function loader({ request }: Route.LoaderArgs) {
   const tagIdFilter = url.searchParams.get("tagId") ?? "";
   const sort = url.searchParams.get("sort") ?? "";
 
+  const where = {
+    ...(statusFilter ? { status: statusFilter } : {}),
+    ...(tagIdFilter ? { tags: { some: { tagId: tagIdFilter } } } : {}),
+  };
+
   const [rawItems, tags] = await Promise.all([
-    prisma.item.findMany({
-      where: {
-        ...(statusFilter ? { status: statusFilter } : {}),
-        ...(tagIdFilter ? { tags: { some: { tagId: tagIdFilter } } } : {}),
-      },
-      orderBy: { globalPosition: "asc" },
-      include: { tags: { include: { tag: true } } },
-    }),
+    tagIdFilter
+      ? prisma.item.findMany({
+          where,
+          orderBy: { globalPosition: "asc" },
+          include: {
+            tags: { include: { tag: true } },
+            tagOrders: { where: { tagId: tagIdFilter } },
+          },
+        })
+      : prisma.item.findMany({
+          where,
+          orderBy: { globalPosition: "asc" },
+          include: { tags: { include: { tag: true } } },
+        }),
     prisma.tag.findMany({ orderBy: { name: "asc" } }),
   ]);
 
@@ -40,6 +51,13 @@ export async function loader({ request }: Route.LoaderArgs) {
     ...item,
     tags: item.tags.map((it) => it.tag),
   }));
+
+  // Per-tag ordering when filtered by tag (unless priority sort overrides)
+  if (tagIdFilter && sort !== "priority") {
+    (items as Array<(typeof items)[number] & { tagOrders?: { position: number }[] }>).sort(
+      (a, b) => (a.tagOrders?.[0]?.position ?? 999) - (b.tagOrders?.[0]?.position ?? 999),
+    );
+  }
 
   if (sort === "priority") {
     items.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 3) - (PRIORITY_ORDER[b.priority] ?? 3));
@@ -122,7 +140,7 @@ export default function Home() {
 
       <FilterBar tags={tags} />
 
-      <ReadingList items={items} allTags={tags} />
+      <SortableBookList items={items} allTags={tags} />
     </div>
   );
 }
