@@ -6,6 +6,7 @@ interface ReadingListItem {
   author: string;
   status: string;
   priority: string;
+  completionDate?: string | null;
 }
 
 interface ReadingListProps {

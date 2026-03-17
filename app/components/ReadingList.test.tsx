@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import { ReadingList } from "./ReadingList";
 
 const makeItem = (overrides = {}) => ({
@@ -8,28 +9,37 @@ const makeItem = (overrides = {}) => ({
   author: "Frank Herbert",
   status: "to_read",
   priority: "medium",
+  completionDate: null,
   ...overrides,
 });
 
+function renderList(items: ReturnType<typeof makeItem>[]) {
+  const router = createMemoryRouter([
+    { path: "/", element: <ReadingList items={items} /> },
+    { path: "/items/:id", action: async () => ({ ok: true }), element: null },
+  ]);
+  render(<RouterProvider router={router} />);
+}
+
 describe("ReadingList", () => {
   it("shows empty state when no items", () => {
-    render(<ReadingList items={[]} />);
+    renderList([]);
     expect(screen.getByText(/your reading list is empty/i)).toBeInTheDocument();
   });
 
-  it("renders item title and author", () => {
-    render(<ReadingList items={[makeItem()]} />);
-    expect(screen.getByText("Dune")).toBeInTheDocument();
+  it("renders item title and author", async () => {
+    renderList([makeItem()]);
+    expect(await screen.findByText("Dune")).toBeInTheDocument();
     expect(screen.getByText("Frank Herbert")).toBeInTheDocument();
   });
 
-  it("renders multiple items", () => {
+  it("renders multiple items", async () => {
     const items = [
       makeItem({ id: "1", title: "Dune" }),
       makeItem({ id: "2", title: "Foundation", author: "Isaac Asimov" }),
     ];
-    render(<ReadingList items={items} />);
-    expect(screen.getByText("Dune")).toBeInTheDocument();
+    renderList(items);
+    expect(await screen.findByText("Dune")).toBeInTheDocument();
     expect(screen.getByText("Foundation")).toBeInTheDocument();
   });
 });
