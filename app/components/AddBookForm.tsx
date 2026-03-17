@@ -1,4 +1,5 @@
 import { Form } from "react-router";
+import type { BookSearchResult } from "~/lib/books/book-search-service";
 
 interface AddBookFormErrors {
   title?: string;
@@ -7,16 +8,25 @@ interface AddBookFormErrors {
 
 interface AddBookFormProps {
   errors?: AddBookFormErrors;
+  prefill?: Pick<BookSearchResult, "title" | "author" | "coverUrl" | "description">;
   onCancel: () => void;
 }
 
-export function AddBookForm({ errors, onCancel }: AddBookFormProps) {
+export function AddBookForm({ errors, prefill, onCancel }: AddBookFormProps) {
   return (
     <Form
       method="post"
       className="bg-white rounded-lg border border-gray-200 px-5 py-5 mb-6 space-y-4"
     >
       <h2 className="text-lg font-semibold text-gray-900">Add a Book</h2>
+
+      {prefill?.coverUrl && (
+        <img
+          src={prefill.coverUrl}
+          alt={prefill.title}
+          className="w-16 h-24 object-cover rounded"
+        />
+      )}
 
       <div className="space-y-1">
         <label htmlFor="title" className="block text-sm font-medium text-gray-700">
@@ -26,6 +36,7 @@ export function AddBookForm({ errors, onCancel }: AddBookFormProps) {
           id="title"
           name="title"
           type="text"
+          defaultValue={prefill?.title}
           className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
         {errors?.title && (
@@ -43,6 +54,7 @@ export function AddBookForm({ errors, onCancel }: AddBookFormProps) {
           id="author"
           name="author"
           type="text"
+          defaultValue={prefill?.author}
           className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
         {errors?.author && (
@@ -51,6 +63,11 @@ export function AddBookForm({ errors, onCancel }: AddBookFormProps) {
           </p>
         )}
       </div>
+
+      {prefill?.coverUrl && <input type="hidden" name="coverUrl" value={prefill.coverUrl} />}
+      {prefill?.description && (
+        <input type="hidden" name="description" value={prefill.description} />
+      )}
 
       <div className="flex justify-end gap-3 pt-1">
         <button

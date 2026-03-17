@@ -4,6 +4,8 @@ import type { Route } from "./+types/home";
 import { prisma } from "~/lib/db/prisma.server";
 import { ReadingList } from "~/components/ReadingList";
 import { AddBookForm } from "~/components/AddBookForm";
+import { BookSearch } from "~/components/BookSearch";
+import type { BookSearchResult } from "~/lib/books/book-search-service";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -23,6 +25,8 @@ export async function action({ request }: Route.ActionArgs) {
   const formData = await request.formData();
   const title = formData.get("title")?.toString().trim() ?? "";
   const author = formData.get("author")?.toString().trim() ?? "";
+  const coverUrl = formData.get("coverUrl")?.toString() || null;
+  const description = formData.get("description")?.toString() || null;
 
   const errors: { title?: string; author?: string } = {};
   if (!title) errors.title = "Title is required";
@@ -32,7 +36,7 @@ export async function action({ request }: Route.ActionArgs) {
     return { errors };
   }
 
-  await prisma.item.create({ data: { title, author } });
+  await prisma.item.create({ data: { title, author, coverUrl, description } });
   return redirect("/");
 }
 
@@ -40,8 +44,19 @@ export default function Home() {
   const { items } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const [showForm, setShowForm] = useState(false);
+  const [prefill, setPrefill] = useState<BookSearchResult | null>(null);
 
   const isFormOpen = showForm || Boolean(actionData?.errors);
+
+  function handleSearchSelect(result: BookSearchResult) {
+    setPrefill(result);
+    setShowForm(true);
+  }
+
+  function handleCancel() {
+    setShowForm(false);
+    setPrefill(null);
+  }
 
   return (
     <div>
@@ -57,8 +72,14 @@ export default function Home() {
         )}
       </div>
 
+      {!isFormOpen && <BookSearch onSelect={handleSearchSelect} />}
+
       {isFormOpen && (
-        <AddBookForm errors={actionData?.errors} onCancel={() => setShowForm(false)} />
+        <AddBookForm
+          prefill={prefill ?? undefined}
+          errors={actionData?.errors}
+          onCancel={handleCancel}
+        />
       )}
 
       <ReadingList items={items} />
