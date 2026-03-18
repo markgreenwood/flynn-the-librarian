@@ -8,8 +8,8 @@ import { BookSearch } from "~/components/BookSearch";
 import { TagManager } from "~/components/TagManager";
 import { FilterBar } from "~/components/FilterBar";
 import type { BookSearchResult } from "~/lib/books/book-search-service";
-
-const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
+import { PRIORITY_ORDER } from "~/constants";
+import type { Priority, Status } from "~/types";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -30,37 +30,30 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
 
   const [rawItems, tags] = await Promise.all([
-    tagIdFilter
-      ? prisma.item.findMany({
-          where,
-          orderBy: { globalPosition: "asc" },
-          include: {
-            tags: { include: { tag: true } },
-            tagOrders: { where: { tagId: tagIdFilter } },
-          },
-        })
-      : prisma.item.findMany({
-          where,
-          orderBy: { globalPosition: "asc" },
-          include: { tags: { include: { tag: true } } },
-        }),
+    prisma.item.findMany({
+      where,
+      orderBy: { globalPosition: "asc" },
+      include: {
+        tags: { include: { tag: true } },
+        tagOrders: { where: tagIdFilter ? { tagId: tagIdFilter } : undefined },
+      },
+    }),
     prisma.tag.findMany({ orderBy: { name: "asc" } }),
   ]);
 
   const items = rawItems.map((item) => ({
     ...item,
+    status: item.status as Status,
+    priority: item.priority as Priority,
     tags: item.tags.map((it) => it.tag),
   }));
 
-  // Per-tag ordering when filtered by tag (unless priority sort overrides)
   if (tagIdFilter && sort !== "priority") {
-    (items as Array<(typeof items)[number] & { tagOrders?: { position: number }[] }>).sort(
-      (a, b) => (a.tagOrders?.[0]?.position ?? 999) - (b.tagOrders?.[0]?.position ?? 999),
-    );
+    items.sort((a, b) => (a.tagOrders[0]?.position ?? 999) - (b.tagOrders[0]?.position ?? 999));
   }
 
   if (sort === "priority") {
-    items.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 3) - (PRIORITY_ORDER[b.priority] ?? 3));
+    items.sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
   }
 
   return { items, tags };
@@ -81,7 +74,13 @@ export async function action({ request }: Route.ActionArgs) {
     return { errors };
   }
 
-  await prisma.item.create({ data: { title, author, coverUrl, description } });
+  const maxPositionItem = await prisma.item.findFirst({
+    orderBy: { globalPosition: "desc" },
+    select: { globalPosition: true },
+  });
+  const globalPosition = (maxPositionItem?.globalPosition ?? -1) + 1;
+
+  await prisma.item.create({ data: { title, author, coverUrl, description, globalPosition } });
   return redirect("/");
 }
 

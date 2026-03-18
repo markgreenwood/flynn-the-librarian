@@ -10,21 +10,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
 import { SortableBookListItem } from "./SortableBookListItem";
-
-interface Tag {
-  id: string;
-  name: string;
-}
-
-interface ListItem {
-  id: string;
-  title: string;
-  author: string;
-  status: string;
-  priority: string;
-  completionDate?: string | null;
-  tags?: Tag[];
-}
+import type { ListItem, Tag } from "~/types";
 
 interface SortableBookListProps {
   items: ListItem[];

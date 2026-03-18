@@ -1,11 +1,7 @@
 import { useState } from "react";
 import { useFetcher } from "react-router";
 import { TagChip } from "./TagChip";
-
-interface Tag {
-  id: string;
-  name: string;
-}
+import type { Tag } from "~/types";
 
 interface TagSelectorProps {
   itemId: string;
@@ -54,8 +50,11 @@ export function TagSelector({ itemId, allTags, assignedTags }: TagSelectorProps)
             <select
               size={Math.min(available.length, 5)}
               role="listbox"
+              autoFocus
               className="absolute z-10 left-0 mt-1 rounded-md border border-gray-300 bg-white text-gray-900 shadow-md text-sm"
               onChange={(e) => addTag(e.target.value)}
+              onBlur={() => setOpen(false)}
+              onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
             >
               {available.map((tag) => (
                 <option key={tag.id} value={tag.id}>

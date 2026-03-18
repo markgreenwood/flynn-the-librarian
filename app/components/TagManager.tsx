@@ -1,9 +1,5 @@
 import { useFetcher } from "react-router";
-
-interface Tag {
-  id: string;
-  name: string;
-}
+import type { Tag } from "~/types";
 
 interface TagManagerProps {
   tags: Tag[];

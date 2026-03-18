@@ -1,5 +1,7 @@
+import type { Status } from "~/types";
+
 interface CompletionDateProps {
-  status: string;
+  status: Status;
   completionDate: string | null;
   onSubmit: (date: string) => void;
 }

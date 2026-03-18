@@ -1,9 +1,6 @@
 import { useSearchParams } from "react-router";
-
-interface Tag {
-  id: string;
-  name: string;
-}
+import { STATUS_OPTIONS } from "~/constants";
+import type { Tag } from "~/types";
 
 interface FilterBarProps {
   tags: Tag[];
@@ -40,9 +37,11 @@ export function FilterBar({ tags }: FilterBarProps) {
         className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
       >
         <option value="">All Statuses</option>
-        <option value="to_read">To Read</option>
-        <option value="reading">Reading</option>
-        <option value="completed">Completed</option>
+        {STATUS_OPTIONS.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
       </select>
 
       <label className="sr-only" htmlFor="filter-tag">

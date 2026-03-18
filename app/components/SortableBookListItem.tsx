@@ -1,22 +1,10 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { BookListItem } from "./BookListItem";
-
-interface Tag {
-  id: string;
-  name: string;
-}
+import type { ListItem, Tag } from "~/types";
 
 interface SortableBookListItemProps {
-  item: {
-    id: string;
-    title: string;
-    author: string;
-    status: string;
-    priority: string;
-    completionDate?: string | null;
-    tags?: Tag[];
-  };
+  item: ListItem;
   allTags: Tag[];
 }
 

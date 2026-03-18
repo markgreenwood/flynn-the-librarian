@@ -2,8 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { BookListItem } from "./BookListItem";
+import type { ListItem } from "~/types";
 
-const makeItem = (overrides = {}) => ({
+const makeItem = (overrides: Partial<ListItem> = {}): ListItem => ({
   id: "1",
   title: "Dune",
   author: "Frank Herbert",
