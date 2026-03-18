@@ -17,6 +17,17 @@ npm run format        # Prettier (write)
 npm run format:check  # Prettier (check only)
 ```
 
+## Definition of Done
+
+Before declaring any task complete, all four of the following must pass with no errors:
+
+```bash
+npm run lint          # No ESLint errors
+npm run format:check  # No Prettier formatting violations
+npm run typecheck     # No TypeScript errors
+npm run test:run      # All tests pass
+```
+
 ## Architecture
 
 **Flynn the Librarian** is a full-stack [React Router 7](https://reactrouter.com/) application with SSR enabled (`react-router.config.ts`).

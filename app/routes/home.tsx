@@ -7,6 +7,7 @@ import { AddBookForm } from "~/components/AddBookForm";
 import { BookSearch } from "~/components/BookSearch";
 import { TagManager } from "~/components/TagManager";
 import { FilterBar } from "~/components/FilterBar";
+import { GoodreadsImport } from "~/components/GoodreadsImport";
 import type { BookSearchResult } from "~/lib/books/book-search-service";
 import { PRIORITY_ORDER } from "~/constants";
 import type { Priority, Status } from "~/types";
@@ -114,6 +115,7 @@ export default function Home() {
           >
             Tags
           </button>
+          <GoodreadsImport />
           {!isFormOpen && (
             <button
               onClick={() => setShowForm(true)}
