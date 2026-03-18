@@ -54,7 +54,7 @@ export function TagSelector({ itemId, allTags, assignedTags }: TagSelectorProps)
             <select
               size={Math.min(available.length, 5)}
               role="listbox"
-              className="absolute z-10 left-0 mt-1 rounded-md border border-gray-300 bg-white shadow-md text-sm"
+              className="absolute z-10 left-0 mt-1 rounded-md border border-gray-300 bg-white text-gray-900 shadow-md text-sm"
               onChange={(e) => addTag(e.target.value)}
             >
               {available.map((tag) => (
