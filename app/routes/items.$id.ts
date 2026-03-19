@@ -37,5 +37,11 @@ export async function action({ request, params }: Route.ActionArgs) {
     return { ok: true };
   }
 
+  if (intent === "update-isbn") {
+    const isbn = formData.get("isbn")?.toString().trim() || null;
+    await prisma.item.update({ where: { id }, data: { isbn } });
+    return { ok: true };
+  }
+
   return { ok: false };
 }

@@ -48,22 +48,30 @@ export async function action({ request }: Route.ActionArgs) {
     return { librarySaved: true, libraryName };
   }
 
-  if (intent === "save-worldcat") {
-    const wskey = formData.get("wskey")?.toString() ?? "";
-    const zipCode = formData.get("zipCode")?.toString() ?? "";
-    await Promise.all([
-      prisma.appSetting.upsert({
-        where: { key: "worldcat.wskey" },
-        update: { value: wskey },
-        create: { key: "worldcat.wskey", value: wskey },
-      }),
-      prisma.appSetting.upsert({
-        where: { key: "user.zipCode" },
-        update: { value: zipCode },
-        create: { key: "user.zipCode", value: zipCode },
-      }),
-    ]);
-    return { ok: true };
+  if (intent === "save-catalog") {
+    const catalogSubdomain = formData.get("catalogSubdomain")?.toString().trim() ?? "";
+    if (!catalogSubdomain) return { catalogError: "Subdomain is required." };
+
+    try {
+      const resp = await fetch(`https://${catalogSubdomain}.bibliocommons.com/`);
+      if (!resp.ok)
+        return {
+          catalogError:
+            "Could not reach that BiblioCommons subdomain. Please check it and try again.",
+        };
+    } catch {
+      return {
+        catalogError:
+          "Could not reach the library catalog. Please check the subdomain and try again.",
+      };
+    }
+
+    await prisma.appSetting.upsert({
+      where: { key: "catalog.bibliocommons.subdomain" },
+      update: { value: catalogSubdomain },
+      create: { key: "catalog.bibliocommons.subdomain", value: catalogSubdomain },
+    });
+    return { catalogSaved: true };
   }
 
   return { ok: false };
@@ -72,7 +80,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Settings() {
   const { settings } = useLoaderData<typeof loader>();
   const librarySaveFetcher = useFetcher<typeof action>();
-  const worldcatFetcher = useFetcher<typeof action>();
+  const catalogFetcher = useFetcher<typeof action>();
 
   const savedLibraryName =
     (librarySaveFetcher.data as { libraryName?: string } | undefined)?.libraryName ??
@@ -81,7 +89,9 @@ export default function Settings() {
     ?.libraryError;
   const librarySaved = (librarySaveFetcher.data as { librarySaved?: boolean } | undefined)
     ?.librarySaved;
-  const worldcatSaved = worldcatFetcher.state === "idle" && worldcatFetcher.data != null;
+  const catalogError = (catalogFetcher.data as { catalogError?: string } | undefined)?.catalogError;
+  const catalogSaved = (catalogFetcher.data as { catalogSaved?: boolean } | undefined)
+    ?.catalogSaved;
 
   return (
     <div className="max-w-xl space-y-8">
@@ -144,62 +154,45 @@ export default function Settings() {
         </librarySaveFetcher.Form>
       </section>
 
-      {/* WorldCat */}
+      {/* Library Catalog */}
       <section className="bg-white rounded-lg border border-gray-200 px-5 py-5 space-y-4">
-        <h3 className="text-base font-medium text-gray-900">WorldCat</h3>
+        <h3 className="text-base font-medium text-gray-900">Library Catalog</h3>
         <p className="text-sm text-gray-500">
-          Enter your OCLC WorldCat WSKey and zip code to check physical library holdings.{" "}
-          <a
-            href="https://platform.worldcat.org/wskey/"
-            target="_blank"
-            rel="noreferrer"
-            className="text-blue-600 hover:underline"
-          >
-            Get a free WSKey →
-          </a>
+          Enter your library&apos;s BiblioCommons subdomain — the part before{" "}
+          <span className="font-mono text-xs bg-gray-100 px-1 rounded">.bibliocommons.com</span> in
+          your library catalog URL — to check physical availability and branch holdings.
         </p>
 
-        <worldcatFetcher.Form method="post" action="/settings" className="space-y-3">
-          <input type="hidden" name="intent" value="save-worldcat" />
+        <catalogFetcher.Form method="post" action="/settings" className="space-y-3">
+          <input type="hidden" name="intent" value="save-catalog" />
 
           <div className="space-y-1">
-            <label htmlFor="wskey" className="block text-sm font-medium text-gray-700">
-              WSKey
+            <label htmlFor="catalogSubdomain" className="block text-sm font-medium text-gray-700">
+              BiblioCommons Subdomain
             </label>
             <input
-              id="wskey"
-              name="wskey"
+              id="catalogSubdomain"
+              name="catalogSubdomain"
               type="text"
-              defaultValue={settings["worldcat.wskey"] ?? ""}
-              placeholder="your-wskey"
+              defaultValue={settings["catalog.bibliocommons.subdomain"] ?? ""}
+              placeholder="e.g. seattle"
+              autoComplete="off"
               className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
-          <div className="space-y-1">
-            <label htmlFor="zipCode" className="block text-sm font-medium text-gray-700">
-              Zip Code
-            </label>
-            <input
-              id="zipCode"
-              name="zipCode"
-              type="text"
-              defaultValue={settings["user.zipCode"] ?? ""}
-              placeholder="98101"
-              className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
+          {catalogError && <p className="text-sm text-red-600">{catalogError}</p>}
           <div className="flex items-center gap-3">
             <button
               type="submit"
-              className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700"
+              disabled={catalogFetcher.state !== "idle"}
+              className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50"
             >
-              Save
+              {catalogFetcher.state !== "idle" ? "Verifying…" : "Save"}
             </button>
-            {worldcatSaved && <span className="text-sm text-green-600">Saved.</span>}
+            {catalogSaved && <span className="text-sm text-green-600">Saved.</span>}
           </div>
-        </worldcatFetcher.Form>
+        </catalogFetcher.Form>
       </section>
     </div>
   );
