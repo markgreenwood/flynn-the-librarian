@@ -2,5 +2,18 @@
   "permissions": {
     "allow": ["Bash(npm run:*)", "Bash(npx prisma:*)", "Bash(npm info:*)"]
   },
-  "outputStyle": "Explanatory"
+  "outputStyle": "Explanatory",
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "afplay /System/Library/Sounds/Glass.aiff"
+          }
+        ]
+      }
+    ]
+  }
 }
