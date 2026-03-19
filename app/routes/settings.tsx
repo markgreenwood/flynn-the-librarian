@@ -1,12 +1,6 @@
-import { useState } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import type { Route } from "./+types/settings";
 import { prisma } from "~/lib/db/prisma.server";
-
-interface Library {
-  name: string;
-  collectionToken: string;
-}
 
 export function meta() {
   return [{ title: "Settings — Flynn the Librarian" }];
@@ -23,13 +17,27 @@ export async function action({ request }: Route.ActionArgs) {
   const intent = formData.get("intent")?.toString();
 
   if (intent === "save-library") {
-    const collectionToken = formData.get("collectionToken")?.toString() ?? "";
-    const libraryName = formData.get("libraryName")?.toString() ?? "";
+    const libraryId = formData.get("libraryId")?.toString().trim() ?? "";
+    if (!libraryId) return { libraryError: "Library ID is required." };
+
+    let libraryName: string;
+    try {
+      const resp = await fetch(
+        `https://thunder.api.overdrive.com/v2/libraries/${encodeURIComponent(libraryId)}`,
+      );
+      if (!resp.ok)
+        return { libraryError: "Library not found. Please check the ID and try again." };
+      const data = (await resp.json()) as { name?: string };
+      libraryName = data.name ?? libraryId;
+    } catch {
+      return { libraryError: "Could not reach the OverDrive API. Please try again." };
+    }
+
     await Promise.all([
       prisma.appSetting.upsert({
         where: { key: "libby.collectionToken" },
-        update: { value: collectionToken },
-        create: { key: "libby.collectionToken", value: collectionToken },
+        update: { value: libraryId },
+        create: { key: "libby.collectionToken", value: libraryId },
       }),
       prisma.appSetting.upsert({
         where: { key: "libby.libraryName" },
@@ -37,7 +45,7 @@ export async function action({ request }: Route.ActionArgs) {
         create: { key: "libby.libraryName", value: libraryName },
       }),
     ]);
-    return { ok: true };
+    return { librarySaved: true, libraryName };
   }
 
   if (intent === "save-worldcat") {
@@ -63,39 +71,16 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Settings() {
   const { settings } = useLoaderData<typeof loader>();
+  const librarySaveFetcher = useFetcher<typeof action>();
+  const worldcatFetcher = useFetcher<typeof action>();
 
-  const initialLibrary =
-    settings["libby.collectionToken"] && settings["libby.libraryName"]
-      ? { name: settings["libby.libraryName"], collectionToken: settings["libby.collectionToken"] }
-      : null;
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedLibrary, setSelectedLibrary] = useState<Library | null>(initialLibrary);
-  const librarySearchFetcher = useFetcher<{ libraries: Library[] }>();
-  const librarySaveFetcher = useFetcher();
-  const worldcatFetcher = useFetcher();
-
-  const searchResults: Library[] = librarySearchFetcher.data?.libraries ?? [];
-  const showDropdown = searchQuery.trim().length > 1 && searchResults.length > 0;
-
-  function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const q = e.target.value;
-    setSearchQuery(q);
-    if (q.trim().length > 1) {
-      librarySearchFetcher.load(`/api/library-search?q=${encodeURIComponent(q)}`);
-    }
-  }
-
-  function handleSelectLibrary(lib: Library) {
-    setSelectedLibrary(lib);
-    setSearchQuery("");
-    librarySaveFetcher.submit(
-      { intent: "save-library", collectionToken: lib.collectionToken, libraryName: lib.name },
-      { method: "post", action: "/settings" },
-    );
-  }
-
-  const librarySaved = librarySaveFetcher.state === "idle" && librarySaveFetcher.data != null;
+  const savedLibraryName =
+    (librarySaveFetcher.data as { libraryName?: string } | undefined)?.libraryName ??
+    settings["libby.libraryName"];
+  const libraryError = (librarySaveFetcher.data as { libraryError?: string } | undefined)
+    ?.libraryError;
+  const librarySaved = (librarySaveFetcher.data as { librarySaved?: boolean } | undefined)
+    ?.librarySaved;
   const worldcatSaved = worldcatFetcher.state === "idle" && worldcatFetcher.data != null;
 
   return (
@@ -106,55 +91,57 @@ export default function Settings() {
       <section className="bg-white rounded-lg border border-gray-200 px-5 py-5 space-y-4">
         <h3 className="text-base font-medium text-gray-900">Libby Library</h3>
         <p className="text-sm text-gray-500">
-          Search for your library by name to enable Kindle ebook availability checking via Libby /
-          OverDrive.
+          Enter your library&apos;s OverDrive ID to enable Kindle ebook availability checking via
+          Libby. Find your ID at{" "}
+          <a
+            href="https://libbyapp.com"
+            target="_blank"
+            rel="noreferrer"
+            className="text-blue-600 hover:underline"
+          >
+            libbyapp.com
+          </a>{" "}
+          — open your library and look at the URL (e.g.{" "}
+          <span className="font-mono text-xs bg-gray-100 px-1 rounded">
+            libbyapp.com/library/spl
+          </span>
+          ).
         </p>
 
-        {selectedLibrary && (
-          <div className="flex items-center justify-between rounded-md bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
-            <span>
-              <span className="font-medium">Selected:</span> {selectedLibrary.name}
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedLibrary(null)}
-              className="ml-3 text-blue-500 hover:text-blue-700 text-xs"
-            >
-              Change
-            </button>
+        {savedLibraryName && (
+          <div className="rounded-md bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
+            <span className="font-medium">Current library:</span> {savedLibraryName}
           </div>
         )}
 
-        <div className="relative">
-          <label htmlFor="library-search" className="block text-sm font-medium text-gray-700 mb-1">
-            Search library name
-          </label>
-          <input
-            id="library-search"
-            type="text"
-            value={searchQuery}
-            onChange={handleSearchChange}
-            placeholder="e.g. Seattle Public Library"
-            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          {showDropdown && (
-            <ul className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-48 overflow-auto">
-              {searchResults.map((lib) => (
-                <li key={lib.collectionToken}>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectLibrary(lib)}
-                    className="w-full text-left px-3 py-2 text-sm text-gray-800 hover:bg-blue-50"
-                  >
-                    {lib.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {librarySaved && <p className="text-sm text-green-600">Library saved.</p>}
+        <librarySaveFetcher.Form method="post" action="/settings" className="space-y-3">
+          <input type="hidden" name="intent" value="save-library" />
+          <div className="space-y-1">
+            <label htmlFor="libraryId" className="block text-sm font-medium text-gray-700">
+              Library ID
+            </label>
+            <input
+              id="libraryId"
+              name="libraryId"
+              type="text"
+              defaultValue={settings["libby.collectionToken"] ?? ""}
+              placeholder="e.g. spl"
+              autoComplete="off"
+              className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          {libraryError && <p className="text-sm text-red-600">{libraryError}</p>}
+          <div className="flex items-center gap-3">
+            <button
+              type="submit"
+              disabled={librarySaveFetcher.state !== "idle"}
+              className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50"
+            >
+              {librarySaveFetcher.state !== "idle" ? "Verifying…" : "Save"}
+            </button>
+            {librarySaved && <span className="text-sm text-green-600">Saved.</span>}
+          </div>
+        </librarySaveFetcher.Form>
       </section>
 
       {/* WorldCat */}
