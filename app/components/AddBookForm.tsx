@@ -8,7 +8,7 @@ interface AddBookFormErrors {
 
 interface AddBookFormProps {
   errors?: AddBookFormErrors;
-  prefill?: Pick<BookSearchResult, "title" | "author" | "coverUrl" | "description">;
+  prefill?: Pick<BookSearchResult, "title" | "author" | "coverUrl" | "description" | "isbn">;
   onCancel: () => void;
 }
 
@@ -68,6 +68,7 @@ export function AddBookForm({ errors, prefill, onCancel }: AddBookFormProps) {
       {prefill?.description && (
         <input type="hidden" name="description" value={prefill.description} />
       )}
+      {prefill?.isbn && <input type="hidden" name="isbn" value={prefill.isbn} />}
 
       <div className="flex justify-end gap-3 pt-1">
         <button

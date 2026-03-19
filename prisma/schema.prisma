@@ -19,10 +19,18 @@ model Item {
   priority       String         @default("medium")
   completionDate String?
   globalPosition Int            @default(0)
+  isbn           String?
+  ownedOnKindle  Boolean        @default(false)
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   tags           ItemTag[]
   tagOrders      TagItemOrder[]
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }
 
 model Tag {

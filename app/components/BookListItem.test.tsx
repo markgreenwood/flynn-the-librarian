@@ -11,6 +11,7 @@ const makeItem = (overrides: Partial<ListItem> = {}): ListItem => ({
   status: "to_read",
   priority: "medium",
   completionDate: null,
+  ownedOnKindle: false,
   ...overrides,
 });
 

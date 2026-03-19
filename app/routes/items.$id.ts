@@ -31,5 +31,11 @@ export async function action({ request, params }: Route.ActionArgs) {
     return { ok: true };
   }
 
+  if (intent === "toggle-kindle") {
+    const ownedOnKindle = formData.get("ownedOnKindle") === "true";
+    await prisma.item.update({ where: { id }, data: { ownedOnKindle } });
+    return { ok: true };
+  }
+
   return { ok: false };
 }

@@ -66,6 +66,7 @@ export async function action({ request }: Route.ActionArgs) {
   const author = formData.get("author")?.toString().trim() ?? "";
   const coverUrl = formData.get("coverUrl")?.toString() || null;
   const description = formData.get("description")?.toString() || null;
+  const isbn = formData.get("isbn")?.toString() || null;
 
   const errors: { title?: string; author?: string } = {};
   if (!title) errors.title = "Title is required";
@@ -81,7 +82,9 @@ export async function action({ request }: Route.ActionArgs) {
   });
   const globalPosition = (maxPositionItem?.globalPosition ?? -1) + 1;
 
-  await prisma.item.create({ data: { title, author, coverUrl, description, globalPosition } });
+  await prisma.item.create({
+    data: { title, author, coverUrl, description, isbn, globalPosition },
+  });
   return redirect("/");
 }
 

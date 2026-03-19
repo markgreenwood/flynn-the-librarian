@@ -47,6 +47,7 @@ export async function action({ request }: Route.ActionArgs) {
             title: row.title,
             author: row.author,
             coverUrl: row.coverUrl,
+            isbn: row.isbn,
             status: row.status,
             completionDate: row.completionDate,
             globalPosition: nextPosition + i,

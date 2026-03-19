@@ -5,6 +5,7 @@ export interface GoodreadsRow {
   title: string;
   author: string;
   coverUrl: string | null;
+  isbn: string | null;
   status: Status;
   completionDate: string | null;
   tags: string[];
@@ -71,6 +72,7 @@ export function parseGoodreadsCSV(csvText: string): ParseResult {
         title: r["Title"].trim(),
         author: reformatAuthor(r["Author"].trim()),
         coverUrl: buildCoverUrl(isbn),
+        isbn,
         status: mapShelfToStatus(r["Exclusive Shelf"] ?? ""),
         completionDate: normaliseDate(r["Date Read"] ?? ""),
         tags: extractCustomTags(r["Bookshelves"] ?? ""),

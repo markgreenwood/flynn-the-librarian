@@ -13,5 +13,7 @@ export interface ListItem {
   status: Status;
   priority: Priority;
   completionDate?: string | null;
+  isbn?: string | null;
+  ownedOnKindle: boolean;
   tags?: Tag[];
 }
