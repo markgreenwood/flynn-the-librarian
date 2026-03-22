@@ -1,6 +1,7 @@
 import { useFetcher, useLoaderData } from "react-router";
 import type { Route } from "./+types/settings";
 import { prisma } from "~/lib/db/prisma.server";
+import { SETTING_KEYS } from "~/lib/settings/keys";
 
 export function meta() {
   return [{ title: "Settings — Flynn the Librarian" }];
@@ -35,14 +36,14 @@ export async function action({ request }: Route.ActionArgs) {
 
     await Promise.all([
       prisma.appSetting.upsert({
-        where: { key: "libby.collectionToken" },
+        where: { key: SETTING_KEYS.libbyCollectionToken },
         update: { value: libraryId },
-        create: { key: "libby.collectionToken", value: libraryId },
+        create: { key: SETTING_KEYS.libbyCollectionToken, value: libraryId },
       }),
       prisma.appSetting.upsert({
-        where: { key: "libby.libraryName" },
+        where: { key: SETTING_KEYS.libbyLibraryName },
         update: { value: libraryName },
-        create: { key: "libby.libraryName", value: libraryName },
+        create: { key: SETTING_KEYS.libbyLibraryName, value: libraryName },
       }),
     ]);
     return { librarySaved: true, libraryName };
@@ -67,9 +68,9 @@ export async function action({ request }: Route.ActionArgs) {
     }
 
     await prisma.appSetting.upsert({
-      where: { key: "catalog.bibliocommons.subdomain" },
+      where: { key: SETTING_KEYS.catalogSubdomain },
       update: { value: catalogSubdomain },
-      create: { key: "catalog.bibliocommons.subdomain", value: catalogSubdomain },
+      create: { key: SETTING_KEYS.catalogSubdomain, value: catalogSubdomain },
     });
     return { catalogSaved: true };
   }
@@ -84,7 +85,7 @@ export default function Settings() {
 
   const savedLibraryName =
     (librarySaveFetcher.data as { libraryName?: string } | undefined)?.libraryName ??
-    settings["libby.libraryName"];
+    settings[SETTING_KEYS.libbyLibraryName];
   const libraryError = (librarySaveFetcher.data as { libraryError?: string } | undefined)
     ?.libraryError;
   const librarySaved = (librarySaveFetcher.data as { librarySaved?: boolean } | undefined)
@@ -134,7 +135,7 @@ export default function Settings() {
               id="libraryId"
               name="libraryId"
               type="text"
-              defaultValue={settings["libby.collectionToken"] ?? ""}
+              defaultValue={settings[SETTING_KEYS.libbyCollectionToken] ?? ""}
               placeholder="e.g. spl"
               autoComplete="off"
               className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -174,7 +175,7 @@ export default function Settings() {
               id="catalogSubdomain"
               name="catalogSubdomain"
               type="text"
-              defaultValue={settings["catalog.bibliocommons.subdomain"] ?? ""}
+              defaultValue={settings[SETTING_KEYS.catalogSubdomain] ?? ""}
               placeholder="e.g. seattle"
               autoComplete="off"
               className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"

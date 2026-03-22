@@ -16,12 +16,13 @@ export async function action({ request }: Route.ActionArgs) {
       return { error: "CSV contained no valid rows" };
     }
 
+    const normalize = (s: string) => s.toLowerCase().trim().replace(/\s+/g, " ");
     const existing = await prisma.item.findMany({ select: { title: true, author: true } });
     const existingKeys = new Set(
-      existing.map((i) => `${i.title.toLowerCase()}|||${i.author.toLowerCase()}`),
+      existing.map((i) => `${normalize(i.title)}|||${normalize(i.author)}`),
     );
     const newRows = rows.filter(
-      (r) => !existingKeys.has(`${r.title.toLowerCase()}|||${r.author.toLowerCase()}`),
+      (r) => !existingKeys.has(`${normalize(r.title)}|||${normalize(r.author)}`),
     );
     const skipped = rows.length - newRows.length;
 
