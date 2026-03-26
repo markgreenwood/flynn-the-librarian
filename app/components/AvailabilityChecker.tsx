@@ -1,10 +1,12 @@
 import { useFetcher, Link } from "react-router";
 import type { LibbyResult } from "~/lib/availability/overdrive-service";
 import type { CatalogResult } from "~/lib/availability/bibliocommons-service";
+import type { OreillyResult } from "~/lib/availability/oreilly-service";
 
 interface AvailabilityData {
   libby: LibbyResult | null;
   catalog: CatalogResult | null;
+  oreilly: OreillyResult | null;
 }
 
 interface AvailabilityCheckerProps {
@@ -36,8 +38,8 @@ export function AvailabilityChecker({ itemId }: AvailabilityCheckerProps) {
     return <p className="mt-1 text-xs text-gray-400">Checking availability…</p>;
   }
 
-  const { libby, catalog } = data!;
-  const neitherConfigured = libby === null && catalog === null;
+  const { libby, catalog, oreilly } = data!;
+  const neitherConfigured = libby === null && catalog === null && oreilly === null;
 
   if (neitherConfigured) {
     return (
@@ -53,6 +55,7 @@ export function AvailabilityChecker({ itemId }: AvailabilityCheckerProps) {
     <div className="mt-1 space-y-0.5">
       {libby !== null && <LibbyRow result={libby} />}
       {catalog !== null && <LibraryCatalogRow result={catalog} />}
+      {oreilly !== null && <OreillyRow result={oreilly} />}
     </div>
   );
 }
@@ -76,6 +79,23 @@ function LibbyRow({ result }: { result: LibbyResult }) {
     <p className={`text-xs ${color}`}>
       📱{" "}
       {result.url ? (
+        <a href={result.url} target="_blank" rel="noreferrer" className="hover:underline">
+          {label}
+        </a>
+      ) : (
+        label
+      )}
+    </p>
+  );
+}
+
+function OreillyRow({ result }: { result: OreillyResult }) {
+  const label = result.found ? "Available on O'Reilly" : "Not on O'Reilly Learning";
+  const color = result.found ? "text-green-600" : "text-gray-400";
+  return (
+    <p className={`text-xs ${color}`}>
+      📚{" "}
+      {result.found && result.url ? (
         <a href={result.url} target="_blank" rel="noreferrer" className="hover:underline">
           {label}
         </a>

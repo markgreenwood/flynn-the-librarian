@@ -11,10 +11,12 @@ import type { FetcherWithComponents } from "react-router";
 import { AvailabilityChecker } from "./AvailabilityChecker";
 import type { LibbyResult } from "~/lib/availability/overdrive-service";
 import type { CatalogResult } from "~/lib/availability/bibliocommons-service";
+import type { OreillyResult } from "~/lib/availability/oreilly-service";
 
 interface AvailabilityData {
   libby: LibbyResult | null;
   catalog: CatalogResult | null;
+  oreilly: OreillyResult | null;
 }
 
 function setFetcher(overrides: {
@@ -70,7 +72,7 @@ describe("AvailabilityChecker", () => {
   });
 
   it("renders a settings link when both libby and catalog are null", async () => {
-    setFetcher({ state: "idle", data: { libby: null, catalog: null } });
+    setFetcher({ state: "idle", data: { libby: null, catalog: null, oreilly: null } });
     renderChecker();
     expect(await screen.findByRole("link", { name: /configure in settings/i })).toBeInTheDocument();
   });
@@ -88,6 +90,7 @@ describe("AvailabilityChecker", () => {
           waitlistWeeks: null,
         },
         catalog: null,
+        oreilly: null,
       },
     });
     renderChecker();
@@ -107,6 +110,7 @@ describe("AvailabilityChecker", () => {
           waitlistWeeks: 4,
         },
         catalog: null,
+        oreilly: null,
       },
     });
     renderChecker();
@@ -126,6 +130,7 @@ describe("AvailabilityChecker", () => {
           waitlistWeeks: null,
         },
         catalog: null,
+        oreilly: null,
       },
     });
     renderChecker();
@@ -145,9 +150,63 @@ describe("AvailabilityChecker", () => {
           url: null,
           branches: [],
         },
+        oreilly: null,
       },
     });
     renderChecker();
     expect(await screen.findByText(/available at library/i)).toBeInTheDocument();
+  });
+
+  it("renders a settings link when all three are null", async () => {
+    setFetcher({ state: "idle", data: { libby: null, catalog: null, oreilly: null } });
+    renderChecker();
+    expect(await screen.findByRole("link", { name: /configure in settings/i })).toBeInTheDocument();
+  });
+
+  it("renders 'Available on O'Reilly' when oreilly.found is true", async () => {
+    setFetcher({
+      state: "idle",
+      data: {
+        libby: null,
+        catalog: null,
+        oreilly: { found: true, url: "https://learning.oreilly.com/library/view/slug/isbn/" },
+      },
+    });
+    renderChecker();
+    expect(await screen.findByText(/available on o'reilly/i)).toBeInTheDocument();
+  });
+
+  it("renders 'Not on O'Reilly Learning' when oreilly.found is false", async () => {
+    setFetcher({
+      state: "idle",
+      data: {
+        libby: null,
+        catalog: null,
+        oreilly: { found: false, url: null },
+      },
+    });
+    renderChecker();
+    expect(await screen.findByText(/not on o'reilly learning/i)).toBeInTheDocument();
+  });
+
+  it("renders both libby and oreilly rows when both are non-null", async () => {
+    setFetcher({
+      state: "idle",
+      data: {
+        libby: {
+          found: true,
+          available: true,
+          copiesOwned: 1,
+          copiesAvailable: 1,
+          url: null,
+          waitlistWeeks: null,
+        },
+        catalog: null,
+        oreilly: { found: true, url: "https://learning.oreilly.com/library/view/slug/isbn/" },
+      },
+    });
+    renderChecker();
+    expect(await screen.findByText(/available on libby/i)).toBeInTheDocument();
+    expect(await screen.findByText(/available on o'reilly/i)).toBeInTheDocument();
   });
 });

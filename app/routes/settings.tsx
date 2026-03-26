@@ -49,6 +49,16 @@ export async function action({ request }: Route.ActionArgs) {
     return { librarySaved: true, libraryName };
   }
 
+  if (intent === "save-oreilly") {
+    const oreillyEnabled = formData.get("oreillyEnabled") === "true";
+    await prisma.appSetting.upsert({
+      where: { key: SETTING_KEYS.oreillyEnabled },
+      update: { value: oreillyEnabled ? "true" : "false" },
+      create: { key: SETTING_KEYS.oreillyEnabled, value: oreillyEnabled ? "true" : "false" },
+    });
+    return { oreillySaved: true, oreillyEnabled };
+  }
+
   if (intent === "save-catalog") {
     const catalogSubdomain = formData.get("catalogSubdomain")?.toString().trim() ?? "";
     if (!catalogSubdomain) return { catalogError: "Subdomain is required." };
@@ -82,6 +92,7 @@ export default function Settings() {
   const { settings } = useLoaderData<typeof loader>();
   const librarySaveFetcher = useFetcher<typeof action>();
   const catalogFetcher = useFetcher<typeof action>();
+  const oreillyFetcher = useFetcher<typeof action>();
 
   const savedLibraryName =
     (librarySaveFetcher.data as { libraryName?: string } | undefined)?.libraryName ??
@@ -93,6 +104,12 @@ export default function Settings() {
   const catalogError = (catalogFetcher.data as { catalogError?: string } | undefined)?.catalogError;
   const catalogSaved = (catalogFetcher.data as { catalogSaved?: boolean } | undefined)
     ?.catalogSaved;
+  const oreillySaved = (oreillyFetcher.data as { oreillySaved?: boolean } | undefined)
+    ?.oreillySaved;
+  const oreillyEnabledLive = (oreillyFetcher.data as { oreillyEnabled?: boolean } | undefined)
+    ?.oreillyEnabled;
+  const oreillyEnabledCurrent =
+    oreillyEnabledLive ?? settings[SETTING_KEYS.oreillyEnabled] === "true";
 
   return (
     <div className="max-w-xl space-y-8">
@@ -194,6 +211,38 @@ export default function Settings() {
             {catalogSaved && <span className="text-sm text-green-600">Saved.</span>}
           </div>
         </catalogFetcher.Form>
+      </section>
+
+      {/* O'Reilly Learning */}
+      <section className="bg-white rounded-lg border border-gray-200 px-5 py-5 space-y-4">
+        <h3 className="text-base font-medium text-gray-900">O&apos;Reilly Learning</h3>
+        <p className="text-sm text-gray-500">
+          Enable to check whether books are available on O&apos;Reilly Learning. No credentials
+          needed — if a book exists on the platform, any subscriber can read it immediately.
+        </p>
+
+        <oreillyFetcher.Form method="post" action="/settings" className="space-y-3">
+          <input type="hidden" name="intent" value="save-oreilly" />
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              name="oreillyEnabled"
+              value="true"
+              defaultChecked={oreillyEnabledCurrent}
+            />
+            Enable O&apos;Reilly availability checking
+          </label>
+          <div className="flex items-center gap-3">
+            <button
+              type="submit"
+              disabled={oreillyFetcher.state !== "idle"}
+              className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50"
+            >
+              {oreillyFetcher.state !== "idle" ? "Saving…" : "Save"}
+            </button>
+            {oreillySaved && <span className="text-sm text-green-600">Saved.</span>}
+          </div>
+        </oreillyFetcher.Form>
       </section>
     </div>
   );
